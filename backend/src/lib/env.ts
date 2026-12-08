@@ -5,6 +5,8 @@ const serverSchema = z.object({
   DIRECT_URL: z.string().optional(),
   SUPABASE_URL: z.url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  // Only for legacy projects that still sign access tokens with a shared HS256 secret.
+  SUPABASE_JWT_SECRET: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),

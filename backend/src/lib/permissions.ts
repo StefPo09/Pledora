@@ -1,8 +1,14 @@
 export type Role = "OWNER" | "ADMIN" | "MEMBER" | "VIEWER";
-export type Action = "billing.manage" | "members.manage" | "project.edit" | "project.view";
+export type Action =
+  | "billing.manage"
+  | "members.manage"
+  | "org:manage"
+  | "members:manage"
+  | "project.edit"
+  | "project.view";
 
 const permissions: Record<Role, readonly Action[]> = {
-  OWNER: ["billing.manage", "members.manage", "project.edit", "project.view"],
+  OWNER: ["billing.manage", "members.manage", "org:manage", "members:manage", "project.edit", "project.view"],
   ADMIN: ["members.manage", "project.edit", "project.view"],
   MEMBER: ["project.edit", "project.view"],
   VIEWER: ["project.view"],

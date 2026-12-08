@@ -2,11 +2,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
+import { MemoryOrgStore } from "./support/memory-store.js";
 
 let app: FastifyInstance;
 
 beforeAll(async () => {
-  app = await buildApp({ FRONTEND_URL: "https://app.example.com", NODE_ENV: "test" });
+  app = await buildApp(
+    { FRONTEND_URL: "https://app.example.com", NODE_ENV: "test" },
+    { verifier: { verify: async () => { throw new Error("unused"); } }, orgStore: new MemoryOrgStore() },
+  );
 });
 afterAll(async () => {
   await app.close();

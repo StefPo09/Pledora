@@ -2,6 +2,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { LastOwnerError, NotFoundError } from "../errors.js";
 import type { Role } from "../lib/permissions.js";
+import type { PlanId } from "../lib/plans.js";
 import { makeSlug } from "./slug.js";
 import type { MemberView, OrgPatch, OrgRecord, OrgStore, OrgWithRole } from "./store.js";
 
@@ -63,6 +64,14 @@ export class PrismaOrgStore implements OrgStore {
       orderBy: { createdAt: "asc" },
     });
     return rows.map((m) => ({ ...m.organization, role: m.role }));
+  }
+
+  async getPlan(orgId: string): Promise<{ plan: PlanId; status: string }> {
+    const sub = await this.db.subscription.findUnique({
+      where: { organizationId: orgId },
+      select: { plan: true, status: true },
+    });
+    return sub ?? { plan: "STARTER", status: "ACTIVE" };
   }
 
   async getMembership(userId: string, orgId: string): Promise<{ role: Role } | null> {

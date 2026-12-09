@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { LastOwnerError, NotFoundError } from "../../src/errors.js";
 import type { Role } from "../../src/lib/permissions.js";
+import type { PlanId } from "../../src/lib/plans.js";
 import { makeSlug } from "../../src/orgs/slug.js";
 import type { MemberView, OrgPatch, OrgRecord, OrgStore, OrgWithRole } from "../../src/orgs/store.js";
 
@@ -13,6 +14,7 @@ export class MemoryOrgStore implements OrgStore {
   orgs = new Map<string, OrgRecord>();
   members: MemRow[] = [];
   activity: { orgId: string; actorId: string; action: string }[] = [];
+  plans = new Map<string, { plan: PlanId; status: string }>();
 
   async upsertUser(u: { id: string; email: string; name?: string | null }) {
     const prev = this.users.get(u.id);
@@ -30,6 +32,9 @@ export class MemoryOrgStore implements OrgStore {
     return this.members
       .filter((m) => m.userId === userId)
       .map((m) => ({ ...this.orgs.get(m.orgId)!, role: m.role }));
+  }
+  async getPlan(orgId: string) {
+    return this.plans.get(orgId) ?? { plan: "STARTER" as PlanId, status: "ACTIVE" };
   }
   async getMembership(userId: string, orgId: string) {
     const m = this.members.find((x) => x.userId === userId && x.orgId === orgId);

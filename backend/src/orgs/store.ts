@@ -1,4 +1,5 @@
 import type { Role } from "../lib/permissions.js";
+import type { PlanId } from "../lib/plans.js";
 
 export interface OrgRecord {
   id: string;
@@ -37,6 +38,8 @@ export interface OrgStore {
   /** Creates the org, makes `ownerId` its OWNER and gives it a Starter subscription, atomically. */
   createOrganization(input: { name: string; ownerId: string }): Promise<OrgRecord>;
   listForUser(userId: string): Promise<OrgWithRole[]>;
+  /** The organization's stored plan and subscription status (Starter/ACTIVE if it has no subscription row). */
+  getPlan(orgId: string): Promise<{ plan: PlanId; status: string }>;
   getMembership(userId: string, orgId: string): Promise<{ role: Role } | null>;
   getOrganization(orgId: string): Promise<OrgRecord | null>;
   updateOrganization(orgId: string, actorId: string, patch: OrgPatch): Promise<OrgRecord>;

@@ -6,6 +6,7 @@ DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
 
 CREATE TYPE "Role" AS ENUM ('OWNER', 'ADMIN', 'MEMBER', 'VIEWER');
+CREATE TYPE "InvitationStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED');
 CREATE TYPE "PlanTier" AS ENUM ('STARTER', 'ORGANIZATION', 'PROFESSIONAL', 'AGENCY');
 CREATE TYPE "SubscriptionStatus" AS ENUM ('ACTIVE', 'TRIALING', 'PAST_DUE', 'CANCELED', 'INCOMPLETE');
 
@@ -63,3 +64,17 @@ CREATE TABLE activity_logs (
   "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX activity_logs_org_created ON activity_logs("organizationId", "createdAt");
+
+CREATE TABLE invitations (
+  id uuid PRIMARY KEY,
+  "organizationId" uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  role "Role" NOT NULL DEFAULT 'MEMBER',
+  "tokenHash" text NOT NULL UNIQUE,
+  status "InvitationStatus" NOT NULL DEFAULT 'PENDING',
+  "invitedById" uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  "expiresAt" timestamp(3) NOT NULL,
+  "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX invitations_org_status ON invitations("organizationId", status);
+CREATE INDEX invitations_email ON invitations(email);

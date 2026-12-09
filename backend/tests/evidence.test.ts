@@ -21,4 +21,10 @@ describe("evidence", () => {
   it("exports a maximum evidence size", () => {
     expect(MAX_EVIDENCE_BYTES).toBeGreaterThan(0);
   });
+
+  it("validates file size and detected type", () => {
+    const bytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]);
+    expect(validateEvidenceFile({ bytes, mime: "image/png", filename: "image.png" })).toBe("image/png");
+    expect(() => validateEvidenceFile({ bytes, mime: "application/pdf", filename: "image.png" })).toThrow();
+  });
 });

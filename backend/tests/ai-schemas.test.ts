@@ -3,6 +3,10 @@ import { agreementAnalysisSchema, parseAiJson } from "../src/lib/ai/schemas.js";
 import { wrapUntrustedDocument } from "../src/lib/ai/prompts.js";
 
 describe("AI schemas", () => {
+  it("rejects malformed agreement analysis", () => {
+    expect(agreementAnalysisSchema.safeParse({ parties: [] }).success).toBe(false);
+  });
+
   it("parses valid agreement analysis JSON", () => {
     const value = parseAiJson(JSON.stringify({
       parties: ["Acme SRL", "Club Alpha"],

@@ -6,7 +6,18 @@ import { ZodError } from "zod";
 import { createGuards } from "./auth/guards.js";
 import type { TokenVerifier } from "./auth/verifier.js";
 import type { AppConfig } from "./config.js";
-import { LastOwnerError, NotFoundError, UnauthorizedError } from "./errors.js";
+import {
+  AlreadyMemberError,
+  InvalidInvitationError,
+  InvitationEmailMismatchError,
+  LastOwnerError,
+  NotFoundError,
+  UnauthorizedError,
+} from "./errors.js";
+import type { Mailer } from "./email/mailer.js";
+import { registerInvitationRoutes } from "./invitations/routes.js";
+import type { InvitationStore } from "./invitations/store.js";
+import { PlanLimitError } from "./lib/plans.js";
 import { ForbiddenError } from "./lib/permissions.js";
 import { registerOrgRoutes } from "./orgs/routes.js";
 import type { OrgStore } from "./orgs/store.js";
@@ -14,6 +25,10 @@ import type { OrgStore } from "./orgs/store.js";
 export interface AppDeps {
   verifier: TokenVerifier;
   orgStore: OrgStore;
+  invitationStore: InvitationStore;
+  mailer: Mailer;
+  /** Injectable clock (tests). */
+  now?: () => Date;
 }
 
 export async function buildApp(
@@ -43,6 +58,12 @@ export async function buildApp(
     if (err instanceof ForbiddenError) return reply.code(403).send({ error: "forbidden" });
     if (err instanceof NotFoundError) return reply.code(404).send({ error: "not_found" });
     if (err instanceof LastOwnerError) return reply.code(409).send({ error: "last_owner", message: err.message });
+    if (err instanceof AlreadyMemberError) return reply.code(409).send({ error: "already_member", message: err.message });
+    if (err instanceof InvalidInvitationError) return reply.code(404).send({ error: "invalid_invitation", message: err.message });
+    if (err instanceof InvitationEmailMismatchError) {
+      return reply.code(403).send({ error: "invitation_email_mismatch", message: err.message });
+    }
+    if (err instanceof PlanLimitError) return reply.code(402).send({ error: "plan_limit", message: err.message });
     if (err instanceof ZodError) {
       return reply.code(400).send({
         error: "validation_error",
@@ -59,7 +80,17 @@ export async function buildApp(
 
   app.get("/health", async () => ({ status: "ok" }));
 
-  registerOrgRoutes(app, deps.orgStore, createGuards(deps.verifier, deps.orgStore), {
+  const guards = createGuards(deps.verifier, deps.orgStore);
+  registerInvitationRoutes(app, {
+    orgStore: deps.orgStore,
+    invitations: deps.invitationStore,
+    mailer: deps.mailer,
+    guards,
+    now: deps.now ?? (() => new Date()),
+    frontendOrigin: new URL(config.FRONTEND_URL).origin,
+    perMinute: config.NODE_ENV === "test" ? 100_000 : 20,
+  });
+  registerOrgRoutes(app, deps.orgStore, guards, {
     // Creating organizations is rare for real users, so it gets a much tighter limit than other routes.
     createOrgPerMinute: opts.createOrgPerMinute ?? (config.NODE_ENV === "test" ? 100_000 : 10),
   });

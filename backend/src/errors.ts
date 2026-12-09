@@ -19,3 +19,27 @@ export class UnauthorizedError extends Error {
     this.name = "UnauthorizedError";
   }
 }
+
+/** The invited email already belongs to a member of the organization. */
+export class AlreadyMemberError extends Error {
+  constructor() {
+    super("That person is already a member of this organization.");
+    this.name = "AlreadyMemberError";
+  }
+}
+
+/** Token unknown, expired, revoked or already used. Deliberately not more specific. */
+export class InvalidInvitationError extends Error {
+  constructor() {
+    super("This invitation is invalid or has expired.");
+    this.name = "InvalidInvitationError";
+  }
+}
+
+/** The signed-in user's email differs from the invited email. */
+export class InvitationEmailMismatchError extends Error {
+  constructor() {
+    super("This invitation was sent to a different email address.");
+    this.name = "InvitationEmailMismatchError";
+  }
+}

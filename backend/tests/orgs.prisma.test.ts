@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import pg from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { LastOwnerError } from "../src/errors.js";
 import { createPrismaClient, PrismaOrgStore } from "../src/orgs/prisma-store.js";
 import { newUser, runStoreContract } from "./support/store-contract.js";
@@ -20,12 +18,6 @@ describe.skipIf(!url)("PrismaOrgStore (real Postgres)", () => {
     },
   });
 
-  beforeAll(async () => {
-    const client = new pg.Client({ connectionString: url });
-    await client.connect();
-    await client.query(readFileSync(new URL("./support/schema.sql", import.meta.url), "utf8"));
-    await client.end();
-  });
   afterAll(async () => {
     await db.$disconnect();
   });

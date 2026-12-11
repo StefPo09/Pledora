@@ -5,7 +5,8 @@ import { buildApp } from "../src/app.js";
 import { createTokenVerifier } from "../src/auth/verifier.js";
 import type { Role } from "../src/lib/permissions.js";
 import { ISSUER, makeKeys, sign } from "./support/tokens.js";
-import { MemoryOrgStore } from "./support/memory-store.js";
+import { makeDeps } from "./support/deps.js";
+import type { MemoryOrgStore } from "./support/memory-store.js";
 
 let app: FastifyInstance;
 let store: MemoryOrgStore;
@@ -13,11 +14,9 @@ let keys: Awaited<ReturnType<typeof makeKeys>>;
 
 beforeAll(async () => {
   keys = await makeKeys();
-  store = new MemoryOrgStore();
-  app = await buildApp(
-    { FRONTEND_URL: "http://localhost:3000", NODE_ENV: "test" },
-    { verifier: createTokenVerifier({ issuer: ISSUER, key: keys.publicKey }), orgStore: store },
-  );
+  const made = makeDeps(createTokenVerifier({ issuer: ISSUER, key: keys.publicKey }));
+  store = made.orgStore;
+  app = await buildApp({ FRONTEND_URL: "http://localhost:3000", NODE_ENV: "test" }, made.deps);
 });
 afterAll(async () => {
   await app.close();
@@ -205,7 +204,7 @@ describe("rate limiting", () => {
   it("throttles organization creation per client", async () => {
     const limited = await buildApp(
       { FRONTEND_URL: "http://localhost:3000", NODE_ENV: "test" },
-      { verifier: createTokenVerifier({ issuer: ISSUER, key: keys.publicKey }), orgStore: new MemoryOrgStore() },
+      makeDeps(createTokenVerifier({ issuer: ISSUER, key: keys.publicKey })).deps,
       { createOrgPerMinute: 3 },
     );
     const a = await actor("rl");

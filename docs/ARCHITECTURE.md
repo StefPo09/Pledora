@@ -34,6 +34,19 @@ Email uses the `Mailer` interface: Resend when configured, console output in dev
 disabled-mailer failure in production. Delivery failures leave the invitation available and return
 `emailSent: false`.
 
+### Sponsor CRM
+
+Sponsor routes require an organization membership and then restrict both reading and writing to owners and administrators.
+Every sponsor and contact query is scoped to the verified organization. Sponsor changes write audit entries that record
+the action and changed field names, not the values. Sponsors with agreements cannot be deleted.
+
+### Frontend settings and legal pages
+
+The members and organization-settings screens call the same guarded API used by other clients. Sponsor screens are hidden
+from roles that cannot manage sponsors, while backend authorization remains authoritative. Theme preference is stored in
+`localStorage` (`pledora:theme`); a small head script applies an explicit choice before first paint. Privacy and Terms pages
+are drafts generated from operator-supplied facts and disclose active and planned data processors.
+
 ## Principles
 
 1. **The server is the authority.** Every organization-owned action is authorized by the backend.

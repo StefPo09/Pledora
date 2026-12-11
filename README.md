@@ -40,12 +40,17 @@ npm run dev
   and rate limits. It is not yet verified against a live Supabase project.
 - Organization invitations use hashed single-use tokens, plan limits, an accept flow, and a Resend email client.
   Real email delivery still needs verification with a configured sender/domain.
-- Frontend sign-up/login, password reset, and organization UI are not implemented yet.
-- Sponsor CRM, agreements, projects, deliverables, evidence storage, and PDF reports remain planned.
+- Frontend sign-up/login, password reset, protected dashboard, member management, and organization settings are implemented.
+- Sponsor CRM (contacts, search, filters, activity history) is implemented for owners and administrators.
+- Light/dark/system themes and draft Privacy Policy and Terms pages are included. Fill in operator details and obtain
+  legal review before publishing; `cd frontend && npm run check:legal` reports missing details.
+- Agreements, projects, deliverables, evidence storage, and PDF reports remain planned.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database](docs/DATABASE.md)
 - [API](docs/API.md)
+- [Data inventory](docs/DATA_INVENTORY.md)
+- [Legal documents](docs/LEGAL.md)
 - [Contributing](CONTRIBUTING.md)

@@ -2,7 +2,7 @@
 
 All routes except `/health` require `Authorization: Bearer <Supabase access token>`.
 Errors are JSON: `{ "error": "<code>" }` with `unauthorized` (401), `forbidden` (403), `not_found` (404),
-`validation_error` (400, with `issues`), `last_owner` (409), `already_member` (409), `plan_limit` (402), `invalid_invitation` (404), `invitation_email_mismatch` (403), `request_error` (other 4xx, including 429), `internal_error` (500).
+`validation_error` (400, with `issues`), `last_owner` (409), `already_member` (409), `plan_limit` (402), `invalid_invitation` (404), `invitation_email_mismatch` (403), `duplicate_sponsor` (409), `sponsor_has_agreements` (409), `request_error` (other 4xx, including 429), `internal_error` (500).
 
 | Method & path | Who | Description |
 | --- | --- | --- |
@@ -25,3 +25,22 @@ server or written to access logs; the frontend reads it and POSTs it to `/v1/inv
 
 Non-members always receive 404 for `/v1/organizations/:orgId/**`. Unknown body fields are rejected (400).
 The general limit is 120 requests/minute/client; invitation creation and acceptance are limited to 20/minute/client.
+
+## Sponsors (owners and administrators only)
+
+Plain members receive 403 on every sponsor route (sponsors hold commercial contacts and internal notes). Non-members
+receive 404. All routes are under `/v1/organizations/:orgId/sponsors`.
+
+| Method & path | Description |
+| --- | --- |
+| `GET /` | List. Query: `q` (matches company, industry, email, and contact name/email; case-insensitive; `%` and `_` are literal), `status` (`PROSPECT\|ACTIVE\|PAUSED\|FORMER`), `sort` (`companyName\|status\|createdAt\|updatedAt`), `order` (`asc\|desc`), `page`, `pageSize` (1-100, default 25). Returns `{ sponsors, total, page, pageSize }` with contact count and primary contact per row |
+| `POST /` | Create. Body: `companyName` (required, 1-120) plus optional `industry`, `website` (http/https), `description`, `email`, `phone`, `address`, `internalNotes`, `status` (default `PROSPECT`). Empty strings clear a field. 409 if the name exists in the organization (case-insensitive); 402 when the plan's sponsor limit is reached |
+| `GET /:sponsorId` | Detail with contacts (primary first) |
+| `PATCH /:sponsorId` | Partial update (at least one field) |
+| `DELETE /:sponsorId` | Delete; 409 `sponsor_has_agreements` if it has agreements |
+| `GET /:sponsorId/activity` | Last 50 audit entries for the sponsor (action, actor email, time) |
+| `POST /:sponsorId/contacts` | Body: `name` (required) plus optional `role`, `email`, `phone`, `isPrimary`. The first contact becomes primary automatically; setting `isPrimary` unsets the previous primary |
+| `PATCH /:sponsorId/contacts/:contactId` | Partial update |
+| `DELETE /:sponsorId/contacts/:contactId` | Remove a contact |
+
+Unknown body fields are rejected (400). The audit log records which fields changed but never their values.

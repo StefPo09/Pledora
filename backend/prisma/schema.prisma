@@ -36,6 +36,21 @@ enum InvitationStatus {
   EXPIRED
 }
 
+enum SponsorStatus {
+  PROSPECT
+  ACTIVE
+  PAUSED
+  FORMER
+}
+
+enum AgreementStatus {
+  DRAFT
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique
@@ -61,6 +76,9 @@ model Organization {
   subscription Subscription?
   activityLogs  ActivityLog[]
   invitations   Invitation[]
+  sponsors      Sponsor[]
+  sponsorContacts SponsorContact[]
+  agreements    Agreement[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -129,4 +147,71 @@ model Invitation {
   @@index([organizationId, status])
   @@index([email])
   @@map("invitations")
+}
+
+model Sponsor {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
+  companyName    String
+  logoPath       String?
+  industry       String?
+  website        String?
+  description    String?
+  email          String?
+  phone          String?
+  address        String?
+  status         SponsorStatus   @default(PROSPECT)
+  internalNotes  String?
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contacts       SponsorContact[]
+  agreements     Agreement[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([organizationId, companyName])
+  @@index([organizationId, status])
+  @@map("sponsors")
+}
+
+model SponsorContact {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  sponsorId      String       @db.Uuid
+  name           String
+  role           String?
+  email          String?
+  phone          String?
+  isPrimary      Boolean      @default(false)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sponsor        Sponsor      @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([sponsorId])
+  @@map("sponsor_contacts")
+}
+
+model Agreement {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
+  sponsorId      String          @db.Uuid
+  projectId      String?         @db.Uuid
+  packageId      String?         @db.Uuid
+  title          String
+  description    String?
+  value          Decimal         @default(0) @db.Decimal(14, 2)
+  currency       String          @default("EUR") @db.VarChar(3)
+  startDate      DateTime?
+  endDate        DateTime?
+  status         AgreementStatus @default(DRAFT)
+  internalNotes  String?
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sponsor        Sponsor         @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([organizationId, status])
+  @@index([sponsorId])
+  @@map("agreements")
 }

@@ -10,6 +10,16 @@ describe("role permissions", () => {
   it("rejects unauthorized actions", () => {
     expect(() => assertCan("VIEWER", "project.edit")).toThrow(ForbiddenError);
   });
+  it("only owners and administrators can access sponsors", () => {
+    for (const role of ["OWNER", "ADMIN"] as const) {
+      expect(can(role, "sponsors:read")).toBe(true);
+      expect(can(role, "sponsors:write")).toBe(true);
+    }
+    for (const role of ["MEMBER", "VIEWER"] as const) {
+      expect(can(role, "sponsors:read")).toBe(false);
+      expect(can(role, "sponsors:write")).toBe(false);
+    }
+  });
 });
 
 describe("plan limits", () => {

@@ -9,9 +9,11 @@ import type { AppConfig } from "./config.js";
 import {
   AlreadyMemberError,
   InvalidInvitationError,
+  DuplicateSponsorError,
   InvitationEmailMismatchError,
   LastOwnerError,
   NotFoundError,
+  SponsorHasAgreementsError,
   UnauthorizedError,
 } from "./errors.js";
 import type { Mailer } from "./email/mailer.js";
@@ -21,11 +23,14 @@ import { PlanLimitError } from "./lib/plans.js";
 import { ForbiddenError } from "./lib/permissions.js";
 import { registerOrgRoutes } from "./orgs/routes.js";
 import type { OrgStore } from "./orgs/store.js";
+import { registerSponsorRoutes } from "./sponsors/routes.js";
+import type { SponsorStore } from "./sponsors/store.js";
 
 export interface AppDeps {
   verifier: TokenVerifier;
   orgStore: OrgStore;
   invitationStore: InvitationStore;
+  sponsorStore: SponsorStore;
   mailer: Mailer;
   /** Injectable clock (tests). */
   now?: () => Date;
@@ -63,6 +68,8 @@ export async function buildApp(
     if (err instanceof InvitationEmailMismatchError) {
       return reply.code(403).send({ error: "invitation_email_mismatch", message: err.message });
     }
+    if (err instanceof DuplicateSponsorError) return reply.code(409).send({ error: "duplicate_sponsor", message: err.message });
+    if (err instanceof SponsorHasAgreementsError) return reply.code(409).send({ error: "sponsor_has_agreements", message: err.message });
     if (err instanceof PlanLimitError) return reply.code(402).send({ error: "plan_limit", message: err.message });
     if (err instanceof ZodError) {
       return reply.code(400).send({
@@ -90,6 +97,7 @@ export async function buildApp(
     frontendOrigin: new URL(config.FRONTEND_URL).origin,
     perMinute: config.NODE_ENV === "test" ? 100_000 : 20,
   });
+  registerSponsorRoutes(app, { sponsors: deps.sponsorStore, orgStore: deps.orgStore, guards });
   registerOrgRoutes(app, deps.orgStore, guards, {
     // Creating organizations is rare for real users, so it gets a much tighter limit than other routes.
     createOrgPerMinute: opts.createOrgPerMinute ?? (config.NODE_ENV === "test" ? 100_000 : 10),

@@ -43,3 +43,19 @@ export class InvitationEmailMismatchError extends Error {
     this.name = "InvitationEmailMismatchError";
   }
 }
+
+/** Another sponsor in the same organization already has this company name (case-insensitive). */
+export class DuplicateSponsorError extends Error {
+  constructor() {
+    super("A sponsor with this name already exists.");
+    this.name = "DuplicateSponsorError";
+  }
+}
+
+/** Sponsors that have agreements cannot be deleted; end or reassign the agreements first. */
+export class SponsorHasAgreementsError extends Error {
+  constructor() {
+    super("This sponsor has agreements and cannot be deleted.");
+    this.name = "SponsorHasAgreementsError";
+  }
+}
